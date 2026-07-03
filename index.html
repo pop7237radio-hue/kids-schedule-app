@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#fbf5ee" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="行事メモ" />
+  <title>行事・もちものメモ</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #fbf5ee;
+      --surface: #fffdf9;
+      --ink: #38322b;
+      --muted: #837a6d;
+      --line: #e5dccf;
+      --primary: #d96f4e;
+      --primary-dark: #b4553a;
+      --green: #2e7d4f;
+      --green-soft: #e8f3ec;
+      --soft: #fdeee7;
+      --warn: #fff2df;
+      --shadow: 0 16px 34px rgba(72, 56, 40, .12);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "YuGothic", "Noto Sans JP", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { font-size: 19px; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); }
+    body {
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+      font-size: 1rem;
+      line-height: 1.65;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; cursor: pointer; }
+
+    .app {
+      width: min(720px, 100%);
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(251, 245, 238, .95);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(229, 220, 207, .9);
+      padding: 14px 16px 12px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h1 { margin: 0; font-size: 1.4rem; line-height: 1.25; }
+
+    .today-chip {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: var(--primary-dark);
+      font-size: .9rem;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(72, 56, 40, .07);
+    }
+
+    main {
+      padding: 14px 14px 40px;
+      display: grid;
+      gap: 14px;
+      flex: 1;
+      align-content: start;
+    }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #fffdf9, #fbf5ec);
+    }
+
+    h2 { margin: 0; font-size: 1.12rem; line-height: 1.35; }
+
+    .sub {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: .8rem;
+      font-weight: 500;
+    }
+
+    /* ===== 音声入力 ===== */
+    .voice-body { padding: 16px; display: grid; gap: 14px; }
+
+    .voice-controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .mic-btn {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--primary);
+      color: #fff;
+      font-size: 2.3rem;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 14px 28px rgba(217, 111, 78, .4);
+      flex: none;
+      transition: transform .15s ease;
+    }
+    .mic-btn:active { transform: scale(.94); }
+    .mic-btn.recording { background: var(--primary-dark); animation: micPulse 1.1s ease infinite; }
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(180, 85, 58, .45); }
+      70% { box-shadow: 0 0 0 24px rgba(180, 85, 58, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(180, 85, 58, 0); }
+    }
+
+    .mic-state { font-weight: 900; color: var(--primary-dark); min-width: 0; }
+    .mic-state small {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: .78rem;
+      line-height: 1.6;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: .88rem;
+      font-weight: 900;
+      color: var(--primary-dark);
+    }
+
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      padding: 13px 12px;
+      font-size: 1rem;
+      outline: none;
+    }
+    textarea { min-height: 88px; resize: vertical; }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(217, 111, 78, .16);
+    }
+
+    .voice-preview {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fffaf2;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+    }
+    .voice-preview .row { display: flex; gap: 10px; align-items: baseline; }
+    .voice-preview .k {
+      flex: none;
+      width: 58px;
+      font-size: .78rem;
+      color: var(--muted);
+      font-weight: 800;
+    }
+    .voice-preview .v { font-weight: 900; font-size: 1.02rem; overflow-wrap: anywhere; }
+    .voice-preview .v.missing { color: var(--primary-dark); font-size: .9rem; font-weight: 700; }
+
+    .voice-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.7fr;
+      gap: 10px;
+    }
+
+    .primary-btn, .ghost-btn, .danger-btn {
+      min-height: 54px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: .98rem;
+      font-weight: 900;
+    }
+    .primary-btn {
+      width: 100%;
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #fff;
+    }
+    .ghost-btn { padding: 0 12px; color: var(--primary-dark); }
+    .danger-btn {
+      padding: 0 12px;
+      color: #a4443a;
+      border-color: rgba(164, 68, 58, .35);
+      background: #fff7f5;
+    }
+
+    /* ===== カレンダー ===== */
+    .calendar { padding: 12px; }
+    .calendar-tools { display: flex; gap: 8px; }
+    .icon-btn {
+      width: 52px;
+      min-height: 52px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--primary-dark);
+    }
+
+    .weekdays, .days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .weekdays {
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: .82rem;
+      font-weight: 800;
+      text-align: center;
+    }
+    .day {
+      position: relative;
+      min-height: 66px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #fff;
+      padding: 6px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .day[disabled] { opacity: .4; cursor: not-allowed; background: #f4ede2; }
+    .day.selected {
+      outline: 3px solid rgba(217, 111, 78, .22);
+      border-color: var(--primary);
+      background: var(--soft);
+    }
+    .day.today .num { background: var(--primary); color: #fff; }
+    .num {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: .88rem;
+    }
+    .badge {
+      align-self: flex-start;
+      min-width: 26px;
+      border-radius: 999px;
+      background: var(--warn);
+      color: #7b4a10;
+      padding: 2px 7px;
+      font-size: .78rem;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    /* ===== 予定リスト ===== */
+    .selected-date {
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .selected-date strong { font-size: 1.25rem; line-height: 1.2; }
+
+    .list { padding: 12px; display: grid; gap: 10px; }
+
+    .empty {
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      padding: 18px;
+      color: var(--muted);
+      font-size: .92rem;
+      line-height: 1.6;
+      background: #fffaf2;
+    }
+
+    .event-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      background: #fff;
+      display: grid;
+      gap: 9px;
+    }
+    .event-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .event-time {
+      flex: none;
+      border-radius: 8px;
+      background: var(--soft);
+      color: var(--primary-dark);
+      min-width: 62px;
+      padding: 8px 6px;
+      text-align: center;
+      font-size: .95rem;
+      font-weight: 900;
+    }
+    .event-title {
+      min-width: 0;
+      font-weight: 900;
+      font-size: 1.02rem;
+      overflow-wrap: anywhere;
+      flex: 1;
+    }
+    .event-top .danger-btn { min-height: 44px; font-size: .85rem; flex: none; }
+
+    .items-label {
+      font-size: .75rem;
+      color: var(--muted);
+      font-weight: 800;
+      margin-top: 2px;
+    }
+    .items { display: flex; flex-wrap: wrap; gap: 8px; }
+    .item-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      padding: 8px 14px;
+      font-size: .88rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .item-chip .box {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 2px solid #b8ac99;
+      display: grid;
+      place-items: center;
+      font-size: .7rem;
+      color: #fff;
+      flex: none;
+    }
+    .item-chip.done {
+      background: var(--green-soft);
+      border-color: rgba(46, 125, 79, .4);
+      color: var(--green);
+      text-decoration: line-through;
+    }
+    .item-chip.done .box { background: var(--green); border-color: var(--green); }
+
+    /* ===== これからの一覧 ===== */
+    .upcoming { padding: 12px; display: grid; gap: 9px; max-height: 480px; overflow-y: auto; }
+    .upcoming-date {
+      font-size: .85rem;
+      font-weight: 900;
+      color: var(--primary-dark);
+      border-bottom: 1px dashed var(--line);
+      padding: 6px 2px 4px;
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+    }
+    .upcoming-date .rel {
+      font-weight: 700;
+      color: var(--muted);
+      font-size: .78rem;
+      margin-left: 8px;
+    }
+    .upcoming-item {
+      display: grid;
+      gap: 7px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #fff;
+      width: 100%;
+      text-align: left;
+    }
+    .upcoming-item .u-top { display: flex; gap: 10px; align-items: baseline; }
+    .upcoming-item .u-time {
+      flex: none;
+      min-width: 52px;
+      font-weight: 900;
+      color: var(--primary-dark);
+      font-size: .9rem;
+    }
+    .upcoming-item .u-title {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      font-weight: 800;
+      font-size: .98rem;
+    }
+    .upcoming-item .u-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: .78rem;
+      color: var(--muted);
+    }
+    .u-items .mini {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 2px 9px;
+      background: #fffaf2;
+    }
+    .u-items .mini.done {
+      background: var(--green-soft);
+      color: var(--green);
+      text-decoration: line-through;
+    }
+
+    /* ===== 手入力フォーム ===== */
+    form { padding: 14px; display: grid; gap: 12px; }
+    .form-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; }
+    .hint { margin: -3px 0 0; color: var(--muted); font-size: .78rem; line-height: 1.55; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      z-index: 20;
+      transform: translateX(-50%) translateY(18px);
+      opacity: 0;
+      pointer-events: none;
+      transition: .18s ease;
+      max-width: min(92vw, 420px);
+      border-radius: 10px;
+      background: #33302c;
+      color: #fff;
+      padding: 12px 14px;
+      font-size: .92rem;
+      font-weight: 800;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, .22);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 420px) {
+      header { padding-inline: 12px; }
+      h1 { font-size: 1.12rem; white-space: nowrap; }
+      main { padding-inline: 10px; }
+      .mic-btn { width: 86px; height: 86px; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="topbar">
+        <h1>🎒 行事・もちものメモ</h1>
+        <div class="today-chip" id="todayChip"></div>
+      </div>
+    </header>
+
+    <main>
+      <!-- 音声入力 -->
+      <section aria-labelledby="voiceTitle">
+        <div class="section-head">
+          <div>
+            <h2 id="voiceTitle">🎤 こえで予定を入れる</h2>
+            <span class="sub">例：「7月15日 10時 次男の保育園で参観日 持ち物は上履きと水筒」</span>
+          </div>
+        </div>
+        <div class="voice-body">
+          <div class="voice-controls">
+            <button class="mic-btn" type="button" id="micBtn" aria-label="音声入力を開始">🎤</button>
+            <div class="mic-state" id="micState">
+              タップして話してください
+              <small>日付＋用件だけでもOK。「持ち物は◯◯と◯◯」と続けると、もちものリストも一緒にできます。</small>
+            </div>
+          </div>
+          <label>
+            聞き取った内容（手直しできます）
+            <textarea id="voiceText" placeholder="ここに話した内容が入ります。キーボードのマイクから直接入力してもOKです"></textarea>
+          </label>
+          <div class="voice-preview" id="voicePreview" hidden>
+            <div class="row"><span class="k">日付</span><span class="v" id="pvDate"></span></div>
+            <div class="row"><span class="k">時間</span><span class="v" id="pvTime"></span></div>
+            <div class="row"><span class="k">用件</span><span class="v" id="pvTitle"></span></div>
+            <div class="row"><span class="k">持ち物</span><span class="v" id="pvItems"></span></div>
+          </div>
+          <div class="voice-actions">
+            <button class="ghost-btn" type="button" id="voiceClear">やり直す</button>
+            <button class="primary-btn" type="button" id="voiceRegister">カレンダーに登録</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- これからの一覧 -->
+      <section aria-labelledby="upcomingTitle">
+        <div class="section-head">
+          <div>
+            <h2 id="upcomingTitle">📋 これからの予定一覧</h2>
+            <span class="sub">持ち物はタップでチェックできます</span>
+          </div>
+        </div>
+        <div class="upcoming" id="upcomingList"></div>
+      </section>
+
+      <!-- カレンダー -->
+      <section aria-labelledby="calendarTitle">
+        <div class="section-head">
+          <div>
+            <h2 id="calendarTitle">カレンダー</h2>
+            <span class="sub">今日から6ヶ月先まで登録できます</span>
+          </div>
+          <div class="calendar-tools">
+            <button class="icon-btn" type="button" id="prevMonth" aria-label="前の月">‹</button>
+            <button class="icon-btn" type="button" id="nextMonth" aria-label="次の月">›</button>
+          </div>
+        </div>
+        <div class="calendar">
+          <div class="weekdays" aria-hidden="true">
+            <div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div>
+          </div>
+          <div class="days" id="calendarDays"></div>
+        </div>
+      </section>
+
+      <!-- 選んだ日 -->
+      <section aria-labelledby="listTitle">
+        <div class="selected-date">
+          <div>
+            <h2 id="listTitle">1日の予定</h2>
+            <strong id="selectedDateLabel"></strong>
+          </div>
+          <button class="ghost-btn" type="button" id="jumpToday">今日</button>
+        </div>
+        <div class="list" id="eventList"></div>
+      </section>
+
+      <!-- 手入力 -->
+      <section aria-labelledby="formTitle">
+        <div class="section-head">
+          <div>
+            <h2 id="formTitle">手で追加する</h2>
+            <span class="sub">声が使えない場所ではこちらから</span>
+          </div>
+        </div>
+        <form id="manualForm">
+          <div class="form-grid">
+            <label>
+              日付
+              <input type="date" id="manualDate" required />
+            </label>
+            <label>
+              時間（なくてもOK）
+              <input type="time" id="manualTime" />
+            </label>
+          </div>
+          <label>
+            用件
+            <input id="manualTitle" placeholder="例：次男の保育園で参観日" required />
+          </label>
+          <label>
+            持ち物（「、」や「と」で区切り）
+            <input id="manualItems" placeholder="例：上履き、水筒、帽子" />
+          </label>
+          <button class="primary-btn" type="submit">追加する</button>
+          <p class="hint">データはこのスマホの中だけに保存されます。</p>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // サンドボックス環境（プレビュー等）でlocalStorageが使えなくても動くようにする
+    const storage = (() => {
+      try {
+        window.localStorage.getItem("__test__");
+        return window.localStorage;
+      } catch (error) {
+        const mem = {};
+        return {
+          getItem: (key) => (key in mem ? mem[key] : null),
+          setItem: (key, value) => { mem[key] = String(value); },
+        };
+      }
+    })();
+    const STORAGE_KEY = "kidsScheduleApp.v1";
+    const today = stripTime(new Date());
+    const maxDate = addDays(today, 184);
+    const state = {
+      selectedDate: toKey(today),
+      visibleMonth: new Date(today.getFullYear(), today.getMonth(), 1),
+      events: loadEvents()
+    };
+
+    const els = {};
+    [
+      "todayChip", "calendarTitle", "calendarDays", "selectedDateLabel", "eventList",
+      "prevMonth", "nextMonth", "jumpToday", "upcomingList", "toast",
+      "micBtn", "micState", "voiceText", "voicePreview", "pvDate", "pvTime", "pvTitle", "pvItems",
+      "voiceClear", "voiceRegister",
+      "manualForm", "manualDate", "manualTime", "manualTitle", "manualItems"
+    ].forEach((id) => { els[id] = document.querySelector(`#${id}`); });
+
+    bindEvents();
+    initVoice();
+    initManualForm();
+    render();
+
+    /* ===================== 画面 ===================== */
+    function bindEvents() {
+      els.prevMonth.addEventListener("click", () => {
+        state.visibleMonth = new Date(state.visibleMonth.getFullYear(), state.visibleMonth.getMonth() - 1, 1);
+        render();
+      });
+      els.nextMonth.addEventListener("click", () => {
+        state.visibleMonth = new Date(state.visibleMonth.getFullYear(), state.visibleMonth.getMonth() + 1, 1);
+        render();
+      });
+      els.jumpToday.addEventListener("click", () => {
+        state.selectedDate = toKey(today);
+        state.visibleMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+        render();
+      });
+    }
+
+    function render() {
+      els.todayChip.textContent = formatShort(today);
+      renderCalendar();
+      renderDayList();
+      renderUpcoming();
+    }
+
+    function renderCalendar() {
+      const year = state.visibleMonth.getFullYear();
+      const month = state.visibleMonth.getMonth();
+      const first = new Date(year, month, 1);
+      const start = addDays(first, -first.getDay());
+      els.calendarTitle.textContent = `${year}年${month + 1}月`;
+      els.calendarDays.innerHTML = "";
+
+      for (let i = 0; i < 42; i += 1) {
+        const date = addDays(start, i);
+        const key = toKey(date);
+        const count = state.events.filter((item) => item.date === key).length;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "day";
+        button.disabled = date < today || date > maxDate;
+        button.setAttribute("aria-label", `${formatLong(date)} ${count}件`);
+        if (key === state.selectedDate) button.classList.add("selected");
+        if (key === toKey(today)) button.classList.add("today");
+        if (date.getMonth() !== month) button.style.visibility = "hidden";
+        button.innerHTML = `<span class="num">${date.getDate()}</span>${count ? `<span class="badge">${count}</span>` : "<span></span>"}`;
+        button.addEventListener("click", () => {
+          state.selectedDate = key;
+          render();
+        });
+        els.calendarDays.appendChild(button);
+      }
+
+      const prevMonthEnd = new Date(year, month, 0);
+      const nextMonthStart = new Date(year, month + 1, 1);
+      els.prevMonth.disabled = prevMonthEnd < today;
+      els.nextMonth.disabled = nextMonthStart > maxDate;
+    }
+
+    function renderDayList() {
+      const selected = fromKey(state.selectedDate);
+      els.selectedDateLabel.textContent = formatLong(selected);
+      const items = getDayEvents(state.selectedDate);
+      els.eventList.innerHTML = "";
+
+      if (!items.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "この日の予定はまだありません。マイクに向かって話すか、下のフォームから追加できます。";
+        els.eventList.appendChild(empty);
+        return;
+      }
+
+      items.forEach((event) => {
+        els.eventList.appendChild(buildEventCard(event, true));
+      });
+    }
+
+    function buildEventCard(event, withDelete) {
+      const card = document.createElement("div");
+      card.className = "event-card";
+
+      const top = document.createElement("div");
+      top.className = "event-top";
+      top.innerHTML = `
+        <span class="event-time">${event.time || "終日"}</span>
+        <span class="event-title">${escapeHtml(event.title)}</span>
+      `;
+      if (withDelete) {
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "danger-btn";
+        del.textContent = "削除";
+        del.addEventListener("click", () => {
+          if (!window.confirm(`「${event.title}」を削除しますか？`)) return;
+          state.events = state.events.filter((item) => item.id !== event.id);
+          saveEvents();
+          render();
+          showToast("削除しました");
+        });
+        top.appendChild(del);
+      }
+      card.appendChild(top);
+
+      if (event.items.length) {
+        const label = document.createElement("div");
+        label.className = "items-label";
+        label.textContent = "もちもの（タップでチェック）";
+        card.appendChild(label);
+        card.appendChild(buildItemChips(event, "item-chip"));
+      }
+      return card;
+    }
+
+    function buildItemChips(event, chipClass) {
+      const wrap = document.createElement("div");
+      wrap.className = "items";
+      event.items.forEach((item, index) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = `${chipClass}${item.done ? " done" : ""}`;
+        chip.innerHTML = `<span class="box">${item.done ? "✓" : ""}</span>${escapeHtml(item.name)}`;
+        chip.addEventListener("click", () => {
+          item.done = !item.done;
+          saveEvents();
+          render();
+        });
+        wrap.appendChild(chip);
+      });
+      return wrap;
+    }
+
+    function renderUpcoming() {
+      const items = state.events
+        .filter((event) => {
+          const date = fromKey(event.date);
+          return date >= today && date <= maxDate;
+        })
+        .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+
+      els.upcomingList.innerHTML = "";
+
+      if (!items.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "これからの予定はまだありません。上のマイクから声で追加できます。";
+        els.upcomingList.appendChild(empty);
+        return;
+      }
+
+      let currentDate = "";
+      items.forEach((event) => {
+        if (event.date !== currentDate) {
+          currentDate = event.date;
+          const date = fromKey(event.date);
+          const label = document.createElement("div");
+          label.className = "upcoming-date";
+          const diff = Math.round((date - today) / 86400000);
+          const rel = diff === 0 ? "今日" : diff === 1 ? "明日" : `${diff}日後`;
+          label.innerHTML = `${formatLong(date)}<span class="rel">${rel}</span>`;
+          els.upcomingList.appendChild(label);
+        }
+
+        const row = document.createElement("div");
+        row.className = "upcoming-item";
+        const topRow = document.createElement("button");
+        topRow.type = "button";
+        topRow.className = "u-top";
+        topRow.style.cssText = "border:0;background:none;padding:0;display:flex;gap:10px;align-items:baseline;text-align:left;width:100%;font:inherit;color:inherit;";
+        topRow.innerHTML = `
+          <span class="u-time">${event.time || "終日"}</span>
+          <span class="u-title">${escapeHtml(event.title)}</span>
+        `;
+        topRow.addEventListener("click", () => {
+          const date = fromKey(event.date);
+          state.selectedDate = event.date;
+          state.visibleMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+          render();
+          document.querySelector("#listTitle").scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+        row.appendChild(topRow);
+
+        if (event.items.length) {
+          const mini = document.createElement("div");
+          mini.className = "u-items";
+          event.items.forEach((item) => {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = `mini${item.done ? " done" : ""}`;
+            chip.style.cssText = "font:inherit;cursor:pointer;";
+            chip.textContent = item.name;
+            chip.addEventListener("click", () => {
+              item.done = !item.done;
+              saveEvents();
+              render();
+            });
+            mini.appendChild(chip);
+          });
+          row.appendChild(mini);
+        }
+        els.upcomingList.appendChild(row);
+      });
+    }
+
+    /* ===================== 音声入力 ===================== */
+    function initVoice() {
+      const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recognition = null;
+      let recording = false;
+      let baseText = "";
+
+      if (Recognition) {
+        recognition = new Recognition();
+        recognition.lang = "ja-JP";
+        recognition.interimResults = true;
+        recognition.continuous = false;
+
+        recognition.onresult = (event) => {
+          let transcript = "";
+          for (const result of event.results) transcript += result[0].transcript;
+          els.voiceText.value = baseText + transcript;
+          updateVoicePreview();
+        };
+
+        recognition.onerror = (event) => {
+          if (event.error === "not-allowed") {
+            showToast("マイクの使用が許可されていません");
+          } else if (event.error === "no-speech") {
+            showToast("声が聞き取れませんでした。もう一度どうぞ");
+          }
+        };
+
+        recognition.onend = () => {
+          recording = false;
+          els.micBtn.classList.remove("recording");
+          els.micState.firstChild.textContent = "タップして話してください\n";
+        };
+      }
+
+      els.micBtn.addEventListener("click", () => {
+        if (!recognition) {
+          showToast("このブラウザは音声認識に未対応です。入力欄からキーボードのマイクをお使いください");
+          els.voiceText.focus();
+          return;
+        }
+        if (recording) {
+          recognition.stop();
+          return;
+        }
+        baseText = els.voiceText.value.trim() ? `${els.voiceText.value.trim()} ` : "";
+        try {
+          recognition.start();
+          recording = true;
+          els.micBtn.classList.add("recording");
+          els.micState.firstChild.textContent = "聞いています… もう一度タップで停止\n";
+        } catch (error) {
+          showToast("音声認識を開始できませんでした");
+        }
+      });
+
+      els.voiceText.addEventListener("input", updateVoicePreview);
+
+      els.voiceClear.addEventListener("click", () => {
+        els.voiceText.value = "";
+        els.voicePreview.hidden = true;
+      });
+
+      els.voiceRegister.addEventListener("click", () => {
+        const parsed = parseVoice(els.voiceText.value);
+        if (!parsed.date) {
+          showToast("日付が分かりませんでした。「7月15日」のように言ってください");
+          return;
+        }
+        if (!parsed.title) {
+          showToast("用件が分かりませんでした。日付のあとに用件をどうぞ");
+          return;
+        }
+        if (parsed.date < today || parsed.date > maxDate) {
+          showToast("今日から6ヶ月先までの予定のみ登録できます");
+          return;
+        }
+        addEvent(parsed.date, parsed.time, parsed.title, parsed.items);
+        els.voiceText.value = "";
+        els.voicePreview.hidden = true;
+        showToast(`登録しました：${formatLong(parsed.date)} ${parsed.title}`);
+      });
+    }
+
+    function updateVoicePreview() {
+      const text = els.voiceText.value.trim();
+      if (!text) {
+        els.voicePreview.hidden = true;
+        return;
+      }
+      const parsed = parseVoice(text);
+      els.voicePreview.hidden = false;
+
+      if (parsed.date) {
+        els.pvDate.textContent = formatLong(parsed.date);
+        els.pvDate.className = "v";
+      } else {
+        els.pvDate.textContent = "聞き取れませんでした（例：7月15日、明日、来週火曜）";
+        els.pvDate.className = "v missing";
+      }
+
+      els.pvTime.textContent = parsed.time || "終日（「10時」のように言うと時間が入ります）";
+      els.pvTime.className = parsed.time ? "v" : "v missing";
+
+      if (parsed.title) {
+        els.pvTitle.textContent = parsed.title;
+        els.pvTitle.className = "v";
+      } else {
+        els.pvTitle.textContent = "聞き取れませんでした（日付のあとに用件をどうぞ）";
+        els.pvTitle.className = "v missing";
+      }
+
+      if (parsed.items.length) {
+        els.pvItems.textContent = parsed.items.map((item) => item.name).join("・");
+        els.pvItems.className = "v";
+      } else {
+        els.pvItems.textContent = "なし（「持ち物は◯◯と◯◯」と言うと入ります）";
+        els.pvItems.className = "v missing";
+      }
+    }
+
+    /* 「7月15日 10時 次男の保育園で参観日 持ち物は上履きと水筒」
+       → 日付・時間・用件・持ち物リストに分解 */
+    function parseVoice(rawText) {
+      let text = String(rawText)
+        .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+        .replace(/[、。，．]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      // 持ち物（先に切り出す）
+      let items = [];
+      const itemsMatch = text.match(/(?:持ち物|もちもの|持参)(?:は|が|：|:)?\s*(.+)$/);
+      if (itemsMatch) {
+        items = itemsMatch[1]
+          .split(/\s*(?:と|や|、|,|・|\s)\s*/)
+          .map((item) => item.replace(/(?:です|を持っていく|を持参|など)$/g, "").trim())
+          .filter(Boolean)
+          .map((name) => ({ name, done: false }));
+        text = text.slice(0, itemsMatch.index).trim();
+      }
+
+      let date = null;
+      let time = "";
+
+      // 「7月15日」
+      const monthDay = text.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+      if (monthDay) {
+        const month = Number(monthDay[1]);
+        const day = Number(monthDay[2]);
+        date = new Date(today.getFullYear(), month - 1, day);
+        if (date < today) date = new Date(today.getFullYear() + 1, month - 1, day);
+        text = text.replace(monthDay[0], " ");
+      }
+
+      // 「今日・明日・あさって」
+      if (!date) {
+        const relative = text.match(/今日|きょう|本日|明後日|あさって|明日|あした|あす/);
+        if (relative) {
+          const word = relative[0];
+          const offset = /今日|きょう|本日/.test(word) ? 0 : /明後日|あさって/.test(word) ? 2 : 1;
+          date = addDays(today, offset);
+          text = text.replace(word, " ");
+        }
+      }
+
+      // 「来週火曜」「金曜日」
+      if (!date) {
+        const weekday = text.match(/(今週|来週|再来週)?\s*(日|月|火|水|木|金|土)曜日?/);
+        if (weekday) {
+          const dow = "日月火水木金土".indexOf(weekday[2]);
+          let offset = (dow - today.getDay() + 7) % 7;
+          if (weekday[1] === "来週") offset += 7;
+          else if (weekday[1] === "再来週") offset += 14;
+          else if (!weekday[1] && offset === 0) offset = 7;
+          date = addDays(today, offset);
+          text = text.replace(weekday[0], " ");
+        }
+      }
+
+      // 「15日」（月の指定なし → 直近のその日）
+      if (!date) {
+        const dayOnly = text.match(/(?:^|\s)(\d{1,2})\s*日/);
+        if (dayOnly) {
+          const day = Number(dayOnly[1]);
+          date = new Date(today.getFullYear(), today.getMonth(), day);
+          if (date < today) date = new Date(today.getFullYear(), today.getMonth() + 1, day);
+          text = text.replace(dayOnly[0], " ");
+        }
+      }
+
+      // 「午後3時」「10時半」「13時30分」
+      const timeMatch = text.match(/(午前|午後|朝|夜|よる)?\s*(\d{1,2})\s*時\s*(半|(\d{1,2})\s*分)?/);
+      if (timeMatch) {
+        let hour = Number(timeMatch[2]);
+        if (/午後|夜|よる/.test(timeMatch[1] || "") && hour < 12) hour += 12;
+        const minute = timeMatch[3] === "半" ? 30 : Number(timeMatch[4] || 0);
+        if (hour <= 23 && minute <= 59) {
+          time = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+          text = text.replace(timeMatch[0], " ");
+        }
+      }
+
+      const title = text
+        .replace(/\s+/g, " ")
+        .replace(/^[のにではへとも\s]+|[のにでは、へとも\s]+$/g, "")
+        .trim();
+
+      return { date, time, title, items };
+    }
+
+    /* ===================== 手入力 ===================== */
+    function initManualForm() {
+      els.manualDate.min = toKey(today);
+      els.manualDate.max = toKey(maxDate);
+      els.manualDate.value = state.selectedDate;
+
+      els.manualForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const date = fromKey(els.manualDate.value);
+        const title = els.manualTitle.value.trim();
+        if (!title) {
+          showToast("用件を入力してください");
+          els.manualTitle.focus();
+          return;
+        }
+        const items = els.manualItems.value
+          .split(/\s*(?:と|、|,|・|\s)\s*/)
+          .map((name) => name.trim())
+          .filter(Boolean)
+          .map((name) => ({ name, done: false }));
+        addEvent(date, els.manualTime.value || "", title, items);
+        els.manualForm.reset();
+        els.manualDate.value = state.selectedDate;
+        showToast(`登録しました：${formatLong(date)} ${title}`);
+      });
+    }
+
+    function addEvent(date, time, title, items) {
+      const key = toKey(date);
+      state.events.push({
+        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        date: key,
+        time: time || "",
+        title,
+        items: items || [],
+        createdAt: new Date().toISOString()
+      });
+      saveEvents();
+      state.selectedDate = key;
+      state.visibleMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+      render();
+    }
+
+    /* ===================== データ ===================== */
+    function getDayEvents(key) {
+      return state.events
+        .filter((item) => item.date === key)
+        .sort((a, b) => a.time.localeCompare(b.time));
+    }
+
+    function loadEvents() {
+      const raw = storage.getItem(STORAGE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        } catch (error) {
+          console.warn("データを読み込めませんでした", error);
+        }
+      }
+
+      return [
+        {
+          id: "sample-1",
+          date: toKey(addDays(today, 3)),
+          time: "10:00",
+          title: "次男の保育園で参観日",
+          items: [{ name: "上履き", done: false }, { name: "水筒", done: false }],
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: "sample-2",
+          date: toKey(addDays(today, 10)),
+          time: "",
+          title: "長男の遠足",
+          items: [
+            { name: "お弁当", done: false },
+            { name: "レジャーシート", done: false },
+            { name: "帽子", done: false }
+          ],
+          createdAt: new Date().toISOString()
+        }
+      ];
+    }
+
+    function saveEvents() {
+      storage.setItem(STORAGE_KEY, JSON.stringify(state.events));
+    }
+
+    /* ===================== ユーティリティ ===================== */
+    function showToast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add("show");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => els.toast.classList.remove("show"), 2000);
+    }
+
+    function stripTime(date) {
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    }
+
+    function addDays(date, days) {
+      const next = new Date(date);
+      next.setDate(next.getDate() + days);
+      return stripTime(next);
+    }
+
+    function toKey(date) {
+      const yyyy = date.getFullYear();
+      const mm = String(date.getMonth() + 1).padStart(2, "0");
+      const dd = String(date.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function fromKey(key) {
+      const [year, month, day] = key.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    function formatShort(date) {
+      return `${date.getMonth() + 1}/${date.getDate()} ${["日", "月", "火", "水", "木", "金", "土"][date.getDay()]}`;
+    }
+
+    function formatLong(date) {
+      return `${date.getMonth() + 1}月${date.getDate()}日（${["日", "月", "火", "水", "木", "金", "土"][date.getDay()]}）`;
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+  </script>
+</body>
+</html>
