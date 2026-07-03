@@ -1191,5 +1191,156 @@
         .replaceAll("'", "&#039;");
     }
   </script>
+<style>
+  .line-help-banner {
+    margin: 14px auto;
+    max-width: 560px;
+    border: 1px solid #f0d68a;
+    background: #fff7d7;
+    color: #5b4200;
+    border-radius: 16px;
+    padding: 14px 16px;
+    font-size: 14px;
+    line-height: 1.7;
+    box-shadow: 0 10px 24px rgba(120, 92, 0, .12);
+  }
+  .line-help-banner strong { display: block; margin-bottom: 4px; }
+  .first-guide-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background: rgba(16, 24, 20, .55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+  .first-guide-backdrop.show { display: flex; }
+  .first-guide {
+    width: min(520px, 100%);
+    background: #fffefa;
+    border-radius: 22px;
+    padding: 22px;
+    box-shadow: 0 24px 70px rgba(0,0,0,.28);
+    color: #22312b;
+  }
+  .first-guide h2 {
+    margin: 0 0 12px;
+    font-size: 23px;
+    line-height: 1.35;
+    color: #2c6b63;
+  }
+  .first-guide ol {
+    margin: 0;
+    padding-left: 1.4em;
+    line-height: 1.8;
+    font-size: 15px;
+  }
+  .first-guide p {
+    margin: 12px 0 0;
+    color: #5d6a62;
+    line-height: 1.7;
+    font-size: 14px;
+  }
+  .first-guide button,
+  .guide-open-btn {
+    border: 0;
+    border-radius: 999px;
+    background: #2c6b63;
+    color: #fffefa;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .first-guide button {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 16px;
+    font-size: 16px;
+  }
+  .guide-open-btn {
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    z-index: 9997;
+    width: 48px;
+    height: 48px;
+    font-size: 22px;
+    box-shadow: 0 10px 28px rgba(44, 107, 99, .34);
+  }
+</style>
+<div class="first-guide-backdrop" id="firstGuideBackdrop" aria-modal="true" role="dialog">
+  <div class="first-guide">
+    <h2>はじめて使う時の流れ</h2>
+    <ol>
+      <li>この画面がSafariやChromeで開いていることを確認します。</li>
+      <li>マイクボタンを押して、確認が出たら「許可」を押します。</li>
+      <li>「7月15日 10時 参観日、持ち物は上履きと水筒」のように話します。</li>
+      <li>聞き取り結果を確認して、必要なら手直ししてから登録します。</li>
+    </ol>
+    <p>マイクが使えない時は、入力欄をタップしてスマホキーボードのマイクで話しても使えます。</p>
+    <button type="button" id="firstGuideStart">はじめる</button>
+  </div>
+</div>
+<button class="guide-open-btn" type="button" id="guideOpenBtn" aria-label="使い方を開く">?</button>
+<script>
+  (function () {
+    var GUIDE_KEY = "kidsScheduleApp.firstGuide.v1";
+    var ua = navigator.userAgent || "";
+    var isLine = /Line\//i.test(ua);
+    var params = new URLSearchParams(location.search);
+
+    if (isLine && params.get("openExternalBrowser") !== "1") {
+      params.set("openExternalBrowser", "1");
+      location.replace(location.pathname + "?" + params.toString() + location.hash);
+      return;
+    }
+
+    function canStore() {
+      try {
+        localStorage.setItem("__guide_test__", "1");
+        localStorage.removeItem("__guide_test__");
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function wasSeen() {
+      if (!canStore()) return false;
+      return localStorage.getItem(GUIDE_KEY) === "seen";
+    }
+
+    function markSeen() {
+      if (!canStore()) return;
+      localStorage.setItem(GUIDE_KEY, "seen");
+    }
+
+    function showGuide() {
+      var el = document.querySelector("#firstGuideBackdrop");
+      if (el) el.classList.add("show");
+    }
+
+    function hideGuide() {
+      var el = document.querySelector("#firstGuideBackdrop");
+      if (el) el.classList.remove("show");
+      markSeen();
+    }
+
+    function addLineBanner() {
+      var voiceSection = document.querySelector(".voice-card") || document.querySelector("#micBtn")?.closest("section") || document.body.firstElementChild;
+      if (!voiceSection || document.querySelector(".line-help-banner")) return;
+      var banner = document.createElement("div");
+      banner.className = "line-help-banner";
+      banner.innerHTML = "<strong>このブラウザではマイクが使えない場合があります</strong>Safari/Chromeで開くと音声入力が使えます。急ぎの場合は、入力欄をタップしてキーボードのマイクで話してください。";
+      voiceSection.parentNode.insertBefore(banner, voiceSection);
+    }
+
+    document.querySelector("#firstGuideStart")?.addEventListener("click", hideGuide);
+    document.querySelector("#guideOpenBtn")?.addEventListener("click", showGuide);
+
+    if (/Instagram|FBAN|FBAV|Twitter|XWebView|wv/i.test(ua)) addLineBanner();
+    if (!wasSeen()) window.setTimeout(showGuide, 450);
+  })();
+</script>
 </body>
 </html>
